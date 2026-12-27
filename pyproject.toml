@@ -33,6 +33,8 @@ dev = [
   "mypy>=1.18,<3",
   "pytest>=8.4,<10",
   "pytest-asyncio>=1.2,<2",
+  "pytest-cov>=7,<8",
+  "zizmor>=1.33,<2",
 ]
 
 [build-system]
@@ -75,3 +77,11 @@ warn_unreachable = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["pyadcp"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
