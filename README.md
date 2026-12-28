@@ -179,12 +179,17 @@ VPL-VW295ES confirmed.
 uv sync
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
-uv run pytest
+uv run pytest --cov
+uv run zizmor --offline .github
 ```
 
 Tests run against `tests/fake_projector.py`, an asyncio server that speaks ADCP
 as the manuals describe it, so CI needs no hardware. `docs/protocol.md` is a
 derived description of the protocol.
+
+Minor and patch Dependabot updates to the dev tools and CI actions merge
+themselves once the checks required on `main` pass. Major versions, the build
+backend and anything used only for releasing wait for a manual merge.
 
 ## Releasing
 

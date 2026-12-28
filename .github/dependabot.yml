@@ -1,27 +1,53 @@
 version: 2
+# The `dev-tooling` and `ci-actions` groups are merged automatically once the
+# required checks pass; see workflows/dependabot-auto-merge.yml, which matches
+# these group names. Everything else, including every major version (left out of
+# the groups by `update-types`), waits for a manual merge.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-    # One PR for all action-version bumps instead of one per action.
+    # Leave time for a compromised or broken release to be noticed. Security
+    # updates ignore the cooldown.
+    cooldown:
+      default-days: 7
     groups:
-      actions:
-        patterns: ["*"]
+      # Not exercised by PR checks (release only), or run with write access.
+      # Listed first: a dependency joins the first group that matches it.
+      sensitive-actions:
+        patterns:
+          - "pypa/gh-action-pypi-publish"
+          - "actions/download-artifact"
+          - "dependabot/fetch-metadata"
+      # Named one by one so that a newly added action is manual by default.
+      ci-actions:
+        patterns:
+          - "actions/checkout"
+          - "actions/upload-artifact"
+          - "astral-sh/setup-uv"
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"
-    # One PR for all dependency bumps. Separate PRs each rewrite the same
-    # lines of pyproject.toml and uv.lock, so merging one conflicts the rest
-    # and each has to be rebased and re-run through CI in turn.
+    cooldown:
+      default-days: 7
+    # One PR for the dev tools. Separate PRs each rewrite the same lines of
+    # pyproject.toml and uv.lock, so merging one conflicts the rest and each
+    # has to be rebased and re-run through CI in turn.
     #
-    # `patterns: ["*"]` rather than `dependency-type: "development"`: the
-    # Dependabot options reference lists group-level `dependency-type` as
-    # supported only by bundler, composer, mix, maven, npm and pip, not uv.
-    # The project has no runtime dependencies, so "*" is exactly the dev
-    # tooling (ruff, mypy, pytest, pytest-asyncio) today.
+    # Named one by one so that hatchling, which builds the released wheel, and
+    # any future runtime dependency are manual by default. (Group-level
+    # `dependency-type` is not documented as supported for uv.)
     groups:
       dev-tooling:
-        patterns: ["*"]
+        patterns:
+          - "ruff"
+          - "mypy"
+          - "pytest"
+          - "pytest-asyncio"
+          - "pytest-cov"
+          - "zizmor"
+        update-types: ["minor", "patch"]

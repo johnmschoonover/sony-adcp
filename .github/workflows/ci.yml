@@ -4,6 +4,10 @@ on:
   # Every branch push, not only main: work happens on feature branches.
   push:
   pull_request:
+  # Auto-merged Dependabot PRs do not trigger a push run on main (GitHub
+  # suppresses events made with GITHUB_TOKEN), so check main weekly.
+  schedule:
+    - cron: "23 5 * * 3"
   workflow_dispatch:
 
 permissions:
@@ -65,7 +69,27 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
       - name: Pytest
-        run: uv run pytest -q -W error
+        run: uv run pytest -q -W error --cov
+
+  workflow-security:
+    name: Workflow security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Zizmor
+        # Offline, so a PR's result depends only on its contents.
+        run: uv run zizmor --offline .github
 
   build:
     name: Build distributions
@@ -83,6 +107,14 @@ jobs:
           enable-cache: true
       - name: Build sdist and wheel
         run: uv build
+      - name: Smoke test the wheel
+        # Outside the checkout and without the project, so this imports the
+        # installed wheel rather than src/.
+        working-directory: ${{ runner.temp }}
+        run: |
+          wheel=("$GITHUB_WORKSPACE"/dist/*.whl)
+          uv run --no-project --isolated --with "${wheel[0]}" python -W error -c "import pyadcp"
+          uv run --no-project --isolated --with "${wheel[0]}" python -m pyadcp --help
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

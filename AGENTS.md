@@ -84,11 +84,12 @@ the reasoning and a suggested client flow. Keep the two in step.
 uv sync
 uv run ruff check . && uv run ruff format .
 uv run mypy
-uv run pytest -q -W error
+uv run pytest -q -W error --cov
+uv run zizmor --offline .github
 uv build
 ```
 
-All four must pass before a commit. Tests run only against
+All of these must pass before a commit. Tests run only against
 `tests/fake_projector.py`; if a behaviour cannot be tested there, extend the
 fake rather than skipping the test. When a change depends on something the
 manual leaves open, add it to `docs/hardware-checklist.md` so it gets
